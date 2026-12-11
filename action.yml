@@ -80,17 +80,25 @@ runs:
     - name: Start PHP built-in server
       shell: bash
       run: |
-        nohup php -S localhost:8080 -t ./public > server.log 2>&1 &
+        # Moodle 5.1 and later serve from public/, older branches from the root.
+        docroot=.
+        if [ -d public ]; then
+          docroot=./public
+        fi
+        echo "Serving ${docroot}"
+        nohup php -S localhost:8080 -t "${docroot}" > server.log 2>&1 &
         echo "Waiting for PHP built-in server to be ready..."
         for i in {1..5}; do
           if nc -z localhost 8080; then
             echo "PHP built-in server is ready"
-            break
-          else
-            echo "Waiting for PHP built-in server to be ready..."
-            sleep 2
+            exit 0
           fi
+          echo "Waiting for PHP built-in server to be ready..."
+          sleep 2
         done
+        echo "::error::PHP built-in server did not start on localhost:8080"
+        cat server.log
+        exit 1
       working-directory: moodle
 
     - name: Install Puppeteer
